@@ -6,8 +6,8 @@
 
 > **V3.4 Beta** — xem `docs/PROGRESS_V34.md` cho chức năng mới, kiểm thử và các mốc nghiệm thu chưa hoàn thành.
 
-# Hanoi Transit Routing — V2.8.3 PWA
-Mini project CSE3050 (Trí tuệ nhân tạo), nhóm 5 người. Tìm đường xe buýt/metro Hà Nội bằng BFS, UCS, DFS, IDS tự cài đặt. Một backend Python dùng chung cho PC và mobile; PWA cài qua trình duyệt, không phải APK/EXE native.
+# Hanoi Transit Routing
+Mini project CSE3050 (Trí tuệ nhân tạo), nhóm 11. Tìm đường xe buýt/metro Hà Nội bằng BFS, UCS, DFS, IDS tự cài đặt. Một backend Python dùng chung cho PC và mobile; PWA cài qua trình duyệt, không phải APK/EXE native.
 
 ## Cài đặt / cập nhật
 **Đang có dự án:** tắt server, sao lưu dự án cũ. Giải nén ZIP vào thư mục mới hoặc dùng repository sạch đã clone; nếu thay thế mã nguồn trong thư mục cũ, giữ `.git`, `.venv`, `.env`, `data/raw`, `data/updates` và bản sao `data/processed`. Không xóa các thay đổi của nhóm chưa commit. Xóa thủ công các file lịch sử `upgrade_v*.bat`, `V*_UPDATE.md`, `STEP3_TIMBUS.md` và `docs/PROGRESS_V*.md` nếu không còn cần; ZIP sạch không chứa chúng. Nếu dùng thư mục mới, tạo `.venv` mới ở đó (venv Windows không nên di chuyển giữa các thư mục). Copy sáu file raw và `.env` từ bản cũ, không copy `.venv`/`.git` từ thư mục khác.
@@ -31,9 +31,6 @@ Lưu PDF toàn bộ trang Timbus thành `data/raw/timbus.pdf`. Xem [nguồn](doc
 - `app/server.py`: HTTP API; `app/index.html`, `app/*.js`, `app/responsive.css`: giao diện. Manifest, icon và service worker hỗ trợ cài PWA.
 - `tests/`, `src/experiments.py`, `notebooks/`: kiểm thử và thực nghiệm. Cài `requirements-notebooks.txt` nếu cần chạy notebook.
 - [CODE_GUIDE.md](docs/CODE_GUIDE.md): bản đồ hàm/dòng code để bảo vệ. [FINAL_TECHNICAL.md](docs/FINAL_TECHNICAL.md): thiết kế nền V1. [FINAL_ACCEPTANCE.md](docs/FINAL_ACCEPTANCE.md): nghiệm thu bản phát hành.
-
-## Push GitHub
-ZIP chỉ chứa mã nguồn, kiểm thử, notebook và tài liệu cần thiết. Không chứa khóa, dữ liệu gốc, dữ liệu dẫn xuất, kết quả sinh tự động, môi trường Python hay lịch sử Git. `git add .` rồi `git status` kiểm tra trước khi commit; `git diff --cached` để rà soát. Nếu dữ liệu/khóa từng được track, `.gitignore` không tự bỏ chúng khỏi lịch sử. Không force push. Nhóm tự thêm mã nguồn vào repository đang quản lý.
 
 ## Giới hạn và nguồn
 Toidi-data snapshot 2026-09-27, World Bank GTFS lịch sử, Timbus/Transerco, © OpenStreetMap contributors. Không dùng API chỉ đường bên ngoài; TomTom chỉ phục vụ tìm địa điểm, địa chỉ và giao thông. ETA theo lịch và mẫu giao thông hiện tại, không dự báo chính xác tương lai; chỉ các cạnh buýt có mẫu khớp được hiệu chỉnh. Metro không áp hệ số đường bộ. Đi bộ và giá metro là ước lượng, xe buýt trên bản đồ là mô hình theo lịch, không phải GPS phương tiện thật. PWA cần server đang chạy và kết nối mạng; offline không tính được đường mới. Vị trí được chia sẻ với TomTom khi người dùng yêu cầu tìm/đổi địa chỉ, không lưu lịch sử GPS mặc định. Dữ liệu Timbus và các nguồn khác không kèm ZIP để tránh tái phân phối chưa được kiểm tra.
