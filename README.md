@@ -1,7 +1,7 @@
-# Link Tailscale cho từng nền tảng:
-1. IOS: https://desktop-rcj5jnb.tail9db7d3.ts.net | Mở bằng trình duyệt mặc định -> Chia sẻ -> Thêm vào màn hình chính
-2. Android: https://laptop-huyhoang.tail5d5630.ts.net/
-3. Windows: Tải app trực tiếp từ phần Releases | Chọn tải file .exe
+# Cách tải cho từng nền tảng:
+1. IOS: Mở bằng trình duyệt mặc định -> Chia sẻ -> Thêm vào màn hình chính | Link Tailscale: https://desktop-rcj5jnb.tail9db7d3.ts.net
+2. Android: Tải file .apk từ phần Releases | Link Tailscale: https://laptop-huyhoang.tail5d5630.ts.net/
+3. Windows: Tải file .exe trực tiếp từ phần Releases 
 
 
 > **V3.4 Beta** — xem `docs/PROGRESS_V34.md` cho chức năng mới, kiểm thử và các mốc nghiệm thu chưa hoàn thành.
