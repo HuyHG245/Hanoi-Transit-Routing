@@ -1,0 +1,14 @@
+# V2.8.3 final web acceptance
+
+Extract the clean release, preserve existing `.env`, `.venv`, `data/raw` and local Git history. If using a new directory, create a new venv rather than moving it. Run `verify_final.bat` from project root. Send `outputs/final_acceptance.log` and `outputs/tomtom_check.json`. Then `run_app.bat`, hard refresh Chrome. See DEPLOYMENT.md for mobile HTTPS and install.
+
+## One browser session
+
+- Sensors: No override; allow Location and Notifications. Click Vị trí của tôi. Within the app's 25-second foreground deadline it must produce a fix or recover the button and display fallback guidance. A low-accuracy fix requires confirmation above 150 m. Drag the pin to adjust, confirm, and verify that reverse geocoding does not move the chosen point. If real geolocation fails, test a clearly simulated location using Chrome Sensors Other, then restore No override. Never treat a simulated location as real.
+- Search a public landmark, choose it and find a route. Test the same endpoints and time close together with and without traffic; compare sampled-edge coverage and extra ride time. A zero delay is possible even with a functioning API. Choose a second result and switch criterion; the map must update. All results are bounded alternatives, not exhaustive enumeration.
+- Open route explorer, follow one bus route, request nearby incident advisories. Optional foreground auto-check every five minutes uses one shared central-Hanoi incident request; notifications are opt-in and are proximity advisories, not confirmation of delays or closures. Metro and unavailable shape/coverage are explicitly excluded.
+- Check estimated vehicle arrivals, then start a journey and explicitly confirm boarding. Check notification permission, 10/5-minute and near-stop alerts, live ETA refresh, cancellation, transfer confirmation. Test on a GPS-capable device with a secure origin; foreground only. Desktop simulation tests the UI but cannot establish actual GPS/ETA accuracy. Record actual boarding/alighting times for a real journey to assess ETA error.
+- With server stopped, `update_transit.bat` checks releases without applying. Apply/rollback only when appropriate; if a new release is unavailable, do not force a change. Source files remain untouched.
+
+## Status
+74 Python tests and 36 JavaScript assertions passed in the development environment; actual browser/PWA install, responsive layout, Windows batch execution, Reverse Geocoding live call, and real journey ETA/GPS/notification accuracy require field acceptance. TomTom Search/Flow/Incidents were verified by the user's earlier diagnostic report. Walking geometry remains estimated, not a pedestrian network router; traffic coverage is sampled and not a future forecast. Actual bus GPS and native Android background tracking remain deferred.

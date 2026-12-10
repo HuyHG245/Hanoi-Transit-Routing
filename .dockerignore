@@ -1,0 +1,13 @@
+**/.env
+**/.env.*
+**/__pycache__
+**/.venv*
+**/.git
+**/.pytest_cache
+android
+report
+data
+outputs
+build
+dist
+release

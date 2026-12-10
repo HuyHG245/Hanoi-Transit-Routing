@@ -1,0 +1,2 @@
+/* Pure foreground reminder rule; one alert per hypothetical departure and stop. */
+(function(root){const api={shouldAlert(a,key,minutes,seen){if(!a||!a.trip_key||!Number.isFinite(a.wait_seconds)||a.wait_seconds<0||![5,10].includes(minutes)||a.wait_seconds>minutes*60)return false;const id=key+':'+a.trip_key;if(seen.has(id))return false;seen.add(id);return true}};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.VehicleAlertCore=api})(globalThis);

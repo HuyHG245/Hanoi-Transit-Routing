@@ -1,0 +1,6 @@
+# Runtime, data preprocessing and regression tests (Python 3.12 recommended)
+pandas
+scipy
+pdfplumber
+networkx
+pytest

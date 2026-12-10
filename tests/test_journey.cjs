@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');const {advance}=require('../app/journey-core.js');
+const points=Array.from({length:5},(_,i)=>({lat:21,lon:105+i*.005}));const leg={points,to:points[4],edge_seconds:[240,240,240,240]};let alerts=new Set();const fix=i=>({...points[i],accuracy:10});
+assert.equal(advance(leg,0,fix(0),alerts).minutes,16);
+assert.equal(advance(leg,0,fix(2),alerts).alert,'10');
+assert.equal(advance(leg,2,fix(2),alerts).alert,null);
+assert.equal(advance(leg,2,fix(3),alerts).alert,'5');
+assert.equal(advance(leg,3,fix(4),alerts).alert,'near');
+assert.equal(advance(leg,4,fix(4),alerts).alert,null);
+assert.equal(advance(leg,3,{...fix(4),accuracy:180},alerts).status,'inaccurate');
+assert.equal(advance(leg,3,fix(0),alerts).status,'unmatched');
+console.log('8 journey assertions passed');

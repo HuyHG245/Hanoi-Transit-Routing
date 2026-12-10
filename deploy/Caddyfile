@@ -1,0 +1,14 @@
+{$HTR_DOMAIN} {
+    basic_auth {
+        {$HTR_USER} {$HTR_PASSWORD_HASH}
+    }
+    request_body {
+        max_size 32KB
+    }
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        X-Frame-Options DENY
+    }
+    reverse_proxy transit:8765
+}
