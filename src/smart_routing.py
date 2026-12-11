@@ -106,13 +106,21 @@ def live_routes(origin,destination,kwargs,provider,criterion='time',budget=12):
             if s['mode']!='bus' or str(s['route_code']).upper().startswith('BRT'):continue
             for i in range(s['start_index'],s['end_index']):
                 if (k,i) not in seen:seen.add((k,i));candidates.append((k,i))
-    if len(candidates)>budget:candidates=[candidates[i*len(candidates)//budget] for i in range(budget)]
+    if len(candidates)>budget:
+        primary={(s['pattern'],i) for s in baseline[0].get('segments',[]) if s['mode']=='bus' for i in range(s['start_index'],s['end_index'])}
+        first=[e for e in candidates if e in primary];rest=[e for e in candidates if e not in primary]
+        count=min(len(first),max(1,budget*2//3) if rest else budget)
+        def spread(items,cap):
+            return items if len(items)<=cap else [items[i*len(items)//cap] for i in range(cap)] if cap else []
+        candidates=spread(first,count)+spread(rest,budget-count)
     data=copy.deepcopy(n.data);changed=[]
     for k,i in candidates:
         geometry,src=leg_geometry(n,k,i,i+1)
         if src!='source_shape' or len(geometry)<2:continue
         # midpoint of a local source-shape segment, not chord across an entire bus leg
-        j=(len(geometry)-1)//2;a,b=geometry[j],geometry[j+1];mid=((a[0]+b[0])/2,(a[1]+b[1])/2)
+        pairs=[(a,b) for a,b in zip(geometry,geometry[1:]) if distance(a,b)>1]
+        if not pairs:continue
+        a,b=pairs[len(pairs)//2];mid=((a[0]+b[0])/2,(a[1]+b[1])/2)
         meta['sampled']+=1
         try:factor=factor_for(provider.flow(mid),a,b,mid)
         except ProviderError as e:meta['error']=str(e);break

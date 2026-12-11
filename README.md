@@ -4,7 +4,7 @@
 3. Windows: Tải file .exe trực tiếp từ phần Releases 
 
 
-> **V3.4 Beta** — xem `docs/PROGRESS_V34.md` cho chức năng mới, kiểm thử và các mốc nghiệm thu chưa hoàn thành.
+> **V1.1 — Map First** — xem [ghi chú phiên bản](RELEASE_V1.1.md) và [chi tiết cập nhật](MAP_FIRST_UI_UPDATE.md). Tài liệu `docs/PROGRESS_V34.md` ghi lại các mốc phát triển nội bộ trước đây.
 
 # Hanoi Transit Routing
 Mini project CSE3050 (Trí tuệ nhân tạo), nhóm 11. Tìm đường xe buýt/metro Hà Nội bằng BFS, UCS, DFS, IDS tự cài đặt. Một backend Python dùng chung cho PC và mobile; PWA cài qua trình duyệt, không phải APK/EXE native.

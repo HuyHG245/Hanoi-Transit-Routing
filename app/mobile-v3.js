@@ -17,10 +17,7 @@ nativeButton.onclick=()=>{if(window.nativeJourneyActive){androidPost({action:'st
 const mobileRender=renderJourney;renderJourney=function(){mobileRender();syncNativeButton()};
 const mobileEnd=endJourney;endJourney=function(){androidPost({action:'stop'});window.nativeJourneyActive=false;return mobileEnd()};
 $('nextLeg').addEventListener('click',()=>{androidPost({action:'stop'});window.nativeJourneyActive=false;syncNativeButton()});
-// Desktop fallback is explicit and bounded; it never silently fabricates coordinates.
-let desktopButton=txt('button','Thử định vị Windows');desktopButton.type='button';desktopButton.hidden=true;$('originFix').after(desktopButton);
-function setupDesktop(){if(!window.pywebview?.api?.windows_location)return;desktopButton.hidden=false;desktopButton.onclick=async()=>{cancelLocate();const epoch=locationEpoch;desktopButton.disabled=true;$('originFix').textContent='Đang thử dịch vụ định vị Windows (tối đa 10 giây)…';try{let d=await window.pywebview.api.windows_location();if(epoch!==locationEpoch)return;if(!d.ok)throw Error(d.message);let p={coords:{latitude:d.lat,longitude:d.lon,accuracy:d.accuracy},timestamp:d.timestamp};if(!LocationCore.valid(p))throw Error('Vị trí Windows không đủ mới');applyLocation([d.lat,d.lon],d.accuracy,epoch);rememberFix(p)}catch(e){if(epoch===locationEpoch)$('originFix').textContent=e.message+' · chọn điểm đi trên bản đồ hoặc tìm địa chỉ.'}finally{desktopButton.disabled=false}}}
-window.addEventListener('pywebviewready',setupDesktop);setupDesktop();
+// Desktop location dispatch is owned by location-v283.js.
 // Keep navigation visibly selected and existing map interactions intact.
 for(const b of document.querySelectorAll('.mobile-nav button'))b.addEventListener('click',()=>{for(const a of document.querySelectorAll('.mobile-nav button'))a.removeAttribute('aria-current');b.setAttribute('aria-current','page');if(b.dataset.jump==='mapPanel'&&map)setTimeout(()=>map.invalidateSize(),200)});
 

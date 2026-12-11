@@ -84,6 +84,13 @@ def build(raw,output,report_path):
                 if seq and i==seq[-1]: counts['consecutive_duplicate_stops']+=1;continue
                 seq.append(i);times.append(t)
             if len(seq)<2: continue
+            # Source snapshot 2026-09-27: H2920 is a foreign stop reference in B64 outbound.
+            # Raw timestamps of H3124 and H2920 are equal. Remove only that occurrence;
+            # the genuine H2920 stop remains available on route 06E.
+            if code=='64' and p['dir']==0:
+                for j in range(len(seq)-2,0,-1):
+                    if [stops[i]['id'] for i in seq[j-1:j+2]]==['H3124','H2920','H3002'] and times[j]==times[j-1] and distance(coords[seq[j-1]],coords[seq[j]])>20000 and distance(coords[seq[j]],coords[seq[j+1]])>20000:
+                        del seq[j];del times[j];counts['invalid_route64_stop_reference_removed']+=1
             durations={k:[] for k in PERIODS};sources={k:[] for k in PERIODS}
             for i,(u,v) in enumerate(zip(seq,seq[1:])):
                 a,b=coords[u],coords[v];base=times[i+1]-times[i]

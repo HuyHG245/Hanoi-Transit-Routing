@@ -7,6 +7,7 @@ from datetime import datetime,timezone,timedelta
 from src.graph import Network
 from src.route import find_route
 from src.location_search import LocationIndex
+from src.place_relevance import provider_query, ranked_places
 from src.providers import TomTom,ProviderError
 from src.traffic_diagnostics import check_provider
 from src.smart_routing import alternatives,live_routes
@@ -36,10 +37,10 @@ def make_handler(network):
         def do_GET(self):
             u=urlparse(self.path)
             if u.path=='/':return self.send_data((ROOT/'index.html').read_bytes(),ctype='text/html; charset=utf-8')
-            static={'/manifest.webmanifest':'application/manifest+json','/responsive.css':'text/css; charset=utf-8','/pwa.js':'text/javascript; charset=utf-8','/mobile-v3.js':'text/javascript; charset=utf-8','/nearby-v4.js':'text/javascript; charset=utf-8','/icon-192.png':'image/png','/icon-512.png':'image/png'}
+            static={'/manifest.webmanifest':'application/manifest+json','/responsive.css':'text/css; charset=utf-8','/map-first.css':'text/css; charset=utf-8','/pwa.js':'text/javascript; charset=utf-8','/mobile-v3.js':'text/javascript; charset=utf-8','/nearby-v4.js':'text/javascript; charset=utf-8','/icon-192.png':'image/png','/icon-512.png':'image/png'}
             if u.path in static:return self.send_data((ROOT/u.path[1:]).read_bytes(),ctype=static[u.path])
             if u.path=='/api/meta':return self.send_data({'date':network.data['updated'],'stops':len(network.stops),'routes':len(network.routes),'route_list':[{'code':r['code'],'name':r['name'],'mode':r['mode']} for r in network.routes]})
-            if u.path in ('/app-v2.js','/journey-core.js','/vehicle-v27.js','/vehicle-alert-core.js','/notification-sw.js','/traffic-v281.js','/journey-live.js','/location-core.js','/location-v283.js','/preferences-v283.js','/followed-traffic.js'):return self.send_data((ROOT/u.path[1:]).read_bytes(),ctype='text/javascript; charset=utf-8')
+            if u.path in ('/app-v2.js','/journey-core.js','/vehicle-v27.js','/vehicle-alert-core.js','/notification-sw.js','/traffic-v281.js','/journey-live.js','/location-core.js','/location-v283.js','/preferences-v283.js','/followed-traffic.js','/place-search.js','/map-select.js','/map-first.js'):return self.send_data((ROOT/u.path[1:]).read_bytes(),ctype='text/javascript; charset=utf-8')
             if u.path=='/api/config':return self.send_data({'tomtom_configured':bool(provider.key),'vehicle_live':False})
             if u.path=='/api/provider-check':
                 if REMOTE:return self.send_data({'error':'Kiểm tra API chỉ dành cho quản trị viên cục bộ.'},403)
@@ -58,6 +59,22 @@ def make_handler(network):
                     bbox=params['bbox'][0].split(',');items=provider.incidents(bbox)
                     return self.send_data({'incidents':items,'source':'TomTom','checked_at':datetime.now(timezone.utc).isoformat(),'note':'Sự cố được trả về, không khẳng định đường khác thông thoáng.'})
                 except (ValueError,KeyError,ProviderError) as e:return self.send_data({'error':str(e)},400)
+            if u.path=='/api/search':
+                try:
+                    q=params.get('q',[''])[0].strip();source=params.get('source',['all'])[0]
+                    if source not in ('all','local','places') or not 2<=len(q)<=120:raise ValueError('Truy vấn tìm kiếm không hợp lệ.')
+                    auto=params.get('auto',['0'])[0]=='1';near=None
+                    if 'lat' in params and 'lon' in params:
+                        lat,lon=float(params['lat'][0]),float(params['lon'][0])
+                        if 20.5<=lat<=21.5 and 105<=lon<=106.5:near=(lat,lon)
+                    local=index.search(q,near) if source!='places' else []
+                    places=[];warning=None
+                    if source!='local' and (not auto or len(q)>=4):
+                        try:places=provider.places(provider_query(q).strip(),near,automatic=auto)
+                        except (ProviderError,ValueError) as e:warning=str(e)
+                        places=ranked_places(q,places)
+                    return self.send_data({'stops':local,'places':places,'warning':warning})
+                except ValueError as e:return self.send_data({'error':str(e)},400)
             if u.path in ('/api/stops','/api/places'):
                 try:
                     q=params.get('q',[''])[0][:120];near=None

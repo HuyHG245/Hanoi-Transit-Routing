@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const fields={incidentStatus:{},clearTraffic:{},trafficIncidents:{}};
+let lines=[],draws=0,invalidations=0;
+const map={},L={layerGroup:()=>({addTo(){return this},clearLayers(){lines=[]}}),polyline:(points,style)=>({addTo(){lines.push({points,style});return this},bindTooltip(){return this}})};
+const context={map,L,$:id=>fields[id],txt:(_,s)=>s,draw:()=>draws++,invalidate:()=>invalidations++,fetch:()=>{throw Error('Unexpected viewport request')}};
+vm.runInNewContext(fs.readFileSync('app/traffic-v281.js','utf8'),context);
+const sample=(pattern,edge,factor=1.5)=>({pattern,edge,factor,points:[[21,105.8],[21.001,105.801]]});
+const r={found:true,live_requested:true,segments:[{mode:'bus',pattern:2,start_index:4,end_index:6}],traffic_samples:[sample(2,4),sample(2,5,1.2),sample(2,6),sample(3,4),sample(2,4,1)]};
+assert.equal(fields.trafficIncidents.disabled,true);
+context.draw(r);assert.equal(lines.length,2);assert.equal(lines[0].style.color,'#d32f2f');assert.equal(lines[1].style.color,'#e58a20');
+fields.clearTraffic.onclick();assert.equal(lines.length,0);fields.trafficIncidents.onclick();assert.equal(lines.length,2);
+context.draw({...r,segments:[{mode:'bus',pattern:3,start_index:4,end_index:5}]});assert.equal(lines.length,1);
+context.draw({...r,segments:[{mode:'metro',pattern:2,start_index:4,end_index:6}]});assert.equal(lines.length,0);
+context.draw({...r,offline_saved:true});assert.equal(lines.length,0);assert.equal(fields.trafficIncidents.disabled,true);
+context.draw(r);context.invalidate();assert.equal(lines.length,0);fields.trafficIncidents.onclick();assert.equal(lines.length,0);
+context.draw(r);context.draw({segments:[]});assert.equal(lines.length,0);fields.trafficIncidents.onclick();assert.equal(lines.length,0);
+assert.equal(invalidations,1);console.log('8 selected-route traffic scenarios passed');

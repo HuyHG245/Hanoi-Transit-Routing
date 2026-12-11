@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import threading
 from urllib.request import urlopen, Request
+from urllib.parse import urlsplit
 import traceback
 from contextlib import redirect_stdout, redirect_stderr
 from http.server import ThreadingHTTPServer
@@ -38,7 +39,7 @@ def smoke_test(network):
     worker.start()
     try:
         base = f'http://127.0.0.1:{server.server_port}'
-        for path in ('/', '/manifest.webmanifest', '/responsive.css', '/pwa.js', '/icon-192.png', '/icon-512.png', '/notification-sw.js', '/location-v283.js', '/journey-live.js'):
+        for path in ('/', '/manifest.webmanifest', '/responsive.css', '/pwa.js', '/icon-192.png', '/icon-512.png', '/notification-sw.js', '/location-v283.js', '/journey-live.js', '/map-first.js', '/map-first.css'):
             with urlopen(base + path, timeout=15) as response:
                 if response.status != 200 or not response.read():
                     raise RuntimeError(f'Missing bundled asset: {path}')
@@ -65,14 +66,36 @@ def show_window(url, storage):
     import webview
     storage.mkdir(parents=True, exist_ok=True)
     class DesktopLocation:
-        window = None
+        # pywebview recursively inspects public js_api attributes at page load.
+        # Never expose the Window object itself (it contains a reference to this API).
+        _window = None
+        _lock = threading.Lock()
+        def _local(self):
+            current = self._window.get_current_url() if self._window is not None else None
+            if not isinstance(current, str):
+                return False
+            actual, expected = urlsplit(current), urlsplit(url)
+            return (actual.scheme, actual.netloc, actual.path.rstrip('/')) == (expected.scheme, expected.netloc, expected.path.rstrip('/'))
         def windows_location(self):
             # Only the application's local page may invoke this narrow bridge.
-            if self.window is None or self.window.get_current_url().rstrip('/') != url.rstrip('/'):
+            if not self._local():
                 return {'ok':False,'message':'Chỉ hỗ trợ từ trang ứng dụng cục bộ.'}
-            return windows_location()
+            if not self._lock.acquire(blocking=False):
+                return {'ok':False,'code':'busy','message':'Yêu cầu Windows trước vẫn đang xử lý. Thử lại sau vài giây.'}
+            try:
+                return windows_location()
+            finally:
+                self._lock.release()
+        def open_location_settings(self):
+            if not self._local() or sys.platform != 'win32':
+                return False
+            try:
+                os.startfile('ms-settings:privacy-location')
+                return True
+            except OSError:
+                return False
     bridge = DesktopLocation()
-    bridge.window = webview.create_window('Hanoi Transit Routing', url, width=1280,
+    bridge._window = webview.create_window('Hanoi Transit Routing', url, width=1280,
                           height=800, min_size=(420, 540), js_api=bridge)
     webview.start(gui='edgechromium', private_mode=False,
                   storage_path=str(storage), debug=False)
