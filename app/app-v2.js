@@ -35,7 +35,7 @@ async function notify(text){
  if(window.nativeJourneyActive||!window.Notification||Notification.permission!=='granted')return;
  try{if(navigator.serviceWorker){let reg=await navigator.serviceWorker.getRegistration();if(reg?.active){await reg.showNotification('Hanoi Transit Routing',{body:text});return}}new Notification('Hanoi Transit Routing',{body:text})}catch{$('journeyNotice').textContent=text+' (Thông báo hệ thống không khả dụng; xem cảnh báo trong app.)'}
 }
-if(navigator.serviceWorker&&window.isSecureContext)navigator.serviceWorker.register('/notification-sw.js').catch(()=>{});
+if(navigator.serviceWorker&&window.isSecureContext&&window.location.port!=='17654')navigator.serviceWorker.register('/notification-sw.js').catch(()=>{});
 function stopWatch(){trackingEpoch++;if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}}
 function endJourney(){stopWatch();activeJourney=null;$('journey').hidden=true;$('journeyNotice').textContent='';if(map&&gpsMarker){map.removeLayer(gpsMarker);map.removeLayer(gpsCircle);gpsMarker=gpsCircle=null}currentFix=null}
 function startJourney(r){

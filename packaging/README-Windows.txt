@@ -10,7 +10,9 @@ Logs: %LOCALAPPDATA%\HanoiTransitRouting\desktop.log
 GPS and system notifications in the embedded browser require device testing.
 
 Personal packages already containing .env are ready to use; keep .env beside the EXE.
-Optional TomTom: copy .env.example to .env in the same folder as the EXE,
+Demo EXE: if built with the embedded temporary key, no .env is required.
+The key is recoverable from the executable; revoke it after the demo.
+Optional TomTom override: copy .env.example to .env in the same folder as the EXE,
 set TOMTOM_API_KEY to your own key, then restart. Never publish .env.
 Without a key, routing still uses the bundled transit schedule.
 The EXE includes the preprocessed Hanoi network. Data permissions must

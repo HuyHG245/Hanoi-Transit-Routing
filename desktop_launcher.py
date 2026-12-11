@@ -1,4 +1,4 @@
-"""Windows distributable entry point; keeps API credentials outside the executable."""
+"""Windows distributable entry point; supports a temporary embedded demo credential."""
 import argparse
 import json
 import os
@@ -13,6 +13,7 @@ from http.server import ThreadingHTTPServer
 from app.server import make_handler
 from src.graph import Network
 from src.windows_location import windows_location
+from src.cau_hinh_demo import nap_khoa_demo
 
 
 def install_dir():
@@ -106,6 +107,7 @@ def main():
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--self-test', action='store_true')
+    parser.add_argument('--require-demo-key', action='store_true', help='Verify embedded demo credential without using it.')
     parser.add_argument('--network', type=Path, help='Optional local network.json override')
     args = parser.parse_args()
     root = install_dir()
@@ -117,9 +119,12 @@ def main():
         parser.exit(2, 'Missing data/processed/network.json. Use the Full Demo or build the network from authorized source files.\n')
     network = Network.load(path)
     if args.self_test:
+        if args.require_demo_key and not (Path(__file__).resolve().parent / "demo_tomtom_key.txt").read_text(encoding="utf-8").strip():
+            raise RuntimeError("Missing embedded demo credential")
         smoke_test(network)
         return
     load_local_key(root)
+    nap_khoa_demo(Path(__file__).resolve().parent / "demo_tomtom_key.txt")
     try:
         server = ThreadingHTTPServer(('127.0.0.1', args.port), make_handler(network))
     except OSError:

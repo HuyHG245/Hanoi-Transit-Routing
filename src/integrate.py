@@ -2,8 +2,6 @@
 from pathlib import Path
 from collections import defaultdict, Counter
 import csv, gzip, json, math, hashlib
-from .gtfs_prepare import prepare
-from .timbus_extract import extract
 
 ROOT = Path(__file__).resolve().parents[1]
 PERIODS = ('AM','MD','PM')
@@ -41,6 +39,8 @@ def match(index,code,a,b,radius=100):
     return hits[0]
 
 def build(raw,output,report_path):
+    from .gtfs_prepare import prepare
+    from .timbus_extract import extract
     raw,output,report_path=map(Path,(raw,output,report_path))
     source_paths=[raw/f'hanoi_gtfs_{p.lower()}.zip' for p in PERIODS]+[raw/'hanoi-transit.json.gz',raw/'manifest.json',raw/'timbus.pdf']
     hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in source_paths}

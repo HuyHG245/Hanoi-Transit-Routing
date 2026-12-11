@@ -9,6 +9,7 @@ import struct
 import subprocess
 import sys
 import zipfile
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = 'Hanoi-Transit-Routing'
@@ -17,6 +18,7 @@ NAME = 'Hanoi-Transit-Routing'
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-bundle-network", action="store_true", help="Exclude data from the public EXE; local network required for the build smoke test.")
+    parser.add_argument("--no-embed-key", action="store_true", help="Build without the short-term demo credential.")
     options = parser.parse_args()
     if sys.platform != 'win32' or struct.calcsize('P') != 8 or platform.machine().lower() not in ('amd64', 'x86_64'):
         raise SystemExit('Build this Windows x64 package on Windows x64 using 64-bit Python.')
@@ -36,13 +38,23 @@ def main():
         args.extend(['--add-data', f'{p}:app'])
     if not options.no_bundle_network:
         args += ['--add-data', f'{network}:data/processed']
-    args.append(str(ROOT/'desktop_launcher.py'))
-    subprocess.run(args, check=True)
+    # Demo credential is staged outside source and deleted even if the build fails.
+    sys.path.insert(0,str(ROOT))
+    from src.cau_hinh_demo import doc_khoa_tomtom
+    key=doc_khoa_tomtom(ROOT)
+    with tempfile.TemporaryDirectory(prefix='htr-demo-') as temporary:
+        if not options.no_embed_key:
+            if not key:raise SystemExit('Missing TOMTOM_API_KEY in .env. Use --no-embed-key for a key-free build.')
+            keyfile=Path(temporary)/'demo_tomtom_key.txt';keyfile.write_text(key,encoding='utf-8')
+            args.extend(['--add-data',f'{keyfile}:.'])
+        subprocess.run(args+[str(ROOT/'desktop_launcher.py')], check=True)
+    print('Demo API credential embedded.' if not options.no_embed_key else 'Key-free EXE built.')
     exe = dist / (NAME + '.exe')
     if not exe.is_file():
         raise RuntimeError('Build did not create the expected EXE')
     # Run in a separate working directory to verify it does not depend on source files.
     smoke = [str(exe), '--self-test']
+    if not options.no_embed_key:smoke.append('--require-demo-key')
     if options.no_bundle_network:
         smoke += ['--network', str(network)]
     subprocess.run(smoke, cwd=dist, check=True, timeout=180)
@@ -67,7 +79,7 @@ def main():
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
     target.with_suffix('.zip.sha256').write_text(f'{digest}  {target.name}\n', encoding='ascii')
     print('Verified Windows release:', target)
-    # Keep the public ZIP key-free. If the developer has a local key, prepare
+    # Demo EXE may already contain the explicitly requested short-term key. If configured, prepare
     # a separate personal package and configure the directly launched EXE.
     local_env = ROOT / '.env'
     private_target = release / (NAME + suffix.replace('.zip', '-Personal.zip'))
@@ -93,7 +105,7 @@ def main():
         private_target.with_suffix('.zip.sha256').write_text(f'{digest}  {private_target.name}\n', encoding='ascii')
         print('Personal package (contains private configuration; do not publish):', private_target)
     else:
-        print('No local API configuration supplied; public package remains key-free.')
+        print('No local API configuration supplied.')
 
 
 if __name__ == '__main__':

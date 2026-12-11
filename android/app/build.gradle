@@ -1,4 +1,31 @@
-plugins { id 'com.android.application' }
+plugins { id 'com.android.application'; id 'com.chaquo.python' }
+
+// Generate a private build-only copy of the shared backend and data.
+// The API key is intentionally embedded in demo APKs, not checked into Git.
+def projectRoot = rootProject.projectDir.parentFile
+def pythonBundle = layout.buildDirectory.dir('generated/htrPython').get().asFile
+def demoKey = new File(projectRoot,'.env')
+def noKey = providers.gradleProperty('noEmbedKey').orElse('false').get().toBoolean()
+def preparePython = tasks.register('prepareHtrPython', Sync) {
+    from(projectRoot) {
+        include 'src/**/*.py', 'app/*.py', 'app/*.html', 'app/*.css', 'app/*.js', 'app/*.png', 'app/*.webmanifest', 'data/processed/network.json'
+        exclude '**/__pycache__/**'
+    }
+    into pythonBundle
+    inputs.property('noEmbedKey',noKey)
+    inputs.files(demoKey).withPropertyName('demoConfig').optional()
+    doFirst {
+        if (!new File(projectRoot,'data/processed/network.json').isFile()) throw new GradleException('Missing data/processed/network.json; use Personal source bundle.')
+    }
+    doLast {
+        def keyFile = new File(pythonBundle,'demo_tomtom_key.txt')
+        if (noKey) { keyFile.delete(); return }
+        def line = demoKey.isFile() ? demoKey.readLines('UTF-8').find { it.trim().replace('\uFEFF','').startsWith('TOMTOM_API_KEY=') } : null
+        def key = line == null ? '' : line.substring(line.indexOf('=')+1).trim().replaceAll(/^["']|["']$/, '')
+        if (!key || key in ['YOUR_API_KEY','API_KEY_CUA_BAN']) throw new GradleException('Missing TOMTOM_API_KEY in root .env (or use -PnoEmbedKey=true).')
+        keyFile.setText(key,'UTF-8')
+    }
+}
 android {
     namespace 'vn.hanoitransit.app'
     compileSdk 35
@@ -6,14 +33,23 @@ android {
         applicationId 'vn.hanoitransit.app'
         minSdk 26
         targetSdk 35
-        versionCode 340
-        versionName '3.4.0-beta'
-        // Optional trusted server origin, e.g. -PbackendUrl=https://transit.example.org
-        def url = providers.gradleProperty('backendUrl').orElse('').get()
-        if (!url.isEmpty() && !(url ==~ /https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?\/?/)) throw new GradleException('backendUrl must be an HTTPS origin')
-        buildConfigField 'String', 'BACKEND_URL', '"' + url + '"'
+        // Keep upgrade compatibility with the previously installed versionCode 340.
+        versionCode 341
+        versionName '1.2'
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
     }
     buildFeatures { buildConfig true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+chaquopy {
+    defaultConfig {
+        version = '3.12'
+        def py = providers.gradleProperty('buildPythonPath').orNull
+        if (py) buildPython(py)
+        else if (System.getProperty("os.name").toLowerCase().contains("windows")) buildPython('py','-3.12')
+        else buildPython('python3')
+    }
+    sourceSets { getByName('main') { srcDir(pythonBundle) } }
+}
+tasks.matching { it.name == 'preBuild' || (it.name.startsWith('merge') && it.name.endsWith('PythonSources')) }.configureEach { dependsOn(preparePython) }
 dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

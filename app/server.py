@@ -8,6 +8,7 @@ from src.graph import Network
 from src.route import find_route
 from src.location_search import LocationIndex
 from src.place_relevance import provider_query, ranked_places
+from src.tram_dung import DanhMucTram
 from src.providers import TomTom,ProviderError
 from src.traffic_diagnostics import check_provider
 from src.smart_routing import alternatives,live_routes
@@ -24,7 +25,7 @@ def normalize(s):
     return ''.join(c for c in unicodedata.normalize('NFD',s.lower().replace('đ','d')) if unicodedata.category(c)!='Mn')
 
 def make_handler(network):
-    index=LocationIndex(network); provider=TomTom(); snapshots={}; snapshot_lock=threading.Lock(); slots=threading.BoundedSemaphore(3)
+    index=LocationIndex(network); tram= DanhMucTram(network); provider=TomTom(); snapshots={}; snapshot_lock=threading.Lock(); slots=threading.BoundedSemaphore(3)
     class Handler(BaseHTTPRequestHandler):
         def log_request(self, code="-", size="-"):
             self.log_message("%s %s %s", self.command, urlparse(self.path).path, str(code))
@@ -59,6 +60,9 @@ def make_handler(network):
                     bbox=params['bbox'][0].split(',');items=provider.incidents(bbox)
                     return self.send_data({'incidents':items,'source':'TomTom','checked_at':datetime.now(timezone.utc).isoformat(),'note':'Sự cố được trả về, không khẳng định đường khác thông thoáng.'})
                 except (ValueError,KeyError,ProviderError) as e:return self.send_data({'error':str(e)},400)
+            if u.path=='/api/stop-routes':
+                try:return self.send_data(tram.cac_tuyen_qua_tram(params['id'][0]))
+                except (KeyError,ValueError,IndexError) as e:return self.send_data({'error':'Điểm dừng không hợp lệ.'},400)
             if u.path=='/api/search':
                 try:
                     q=params.get('q',[''])[0].strip();source=params.get('source',['all'])[0]

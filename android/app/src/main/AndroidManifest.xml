@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <application android:label="Hanoi Transit Routing" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:icon="@drawable/transit" android:allowBackup="false" android:usesCleartextTraffic="false">
+    <application android:label="Hanoi Transit Routing" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:icon="@drawable/transit" android:allowBackup="false" android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/network_security_config">
         <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" >
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>

@@ -35,3 +35,7 @@ Thumbs.db
 /android/**/build/
 *.jks
 *.keystore
+
+# Never commit the generated demo credential
+demo_tomtom_key.txt
+*.apk
