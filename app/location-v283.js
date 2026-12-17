@@ -8,6 +8,7 @@ function applyLocation(p,accuracy,epoch,manual=false){if(epoch!==locationEpoch)r
  if(map){map.invalidateSize();map.setView(p,Math.max(map.getZoom(),15));const marker=markers.origin;marker.dragging?.enable();if(!marker._htrLocationDragBound){marker._htrLocationDragBound=true;marker.on('dragstart',()=>cancelLocate());marker.on('dragend',()=>{let q=marker.getLatLng();resetLocationChoice();applyLocation([q.lat,q.lng],0,locationEpoch,true)});}}
  $('status').textContent=locationNeedsConfirm?'Sai số lớn: kéo ghim hoặc xác nhận điểm đi trước khi tìm đường.':'Đã đặt điểm đi; có thể kéo ghim để chỉnh.';
  reverseOrigin(p,revisions.origin,epoch);
+ if(!manual)window.HtrNearbyRefresh?.(p);
 }
 $('confirmOrigin').onclick=()=>{cancelLocate();locationNeedsConfirm=false;$('confirmOrigin').hidden=true;$('status').textContent='Đã xác nhận điểm đi.'};
 $('locate').onclick=async()=>{
