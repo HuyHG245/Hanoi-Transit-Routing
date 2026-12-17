@@ -52,3 +52,12 @@ def test_nearby_http(monkeypatch):
         with urlopen(req,timeout=5) as res:assert json.load(res)['stops'][0]['lines'][0]['code']=='C'
         with urlopen(root+'/nearby-v4.js',timeout=5) as res:assert b'walkingPreview' in res.read()
     finally:server.shutdown();server.server_close();thread.join(timeout=5)
+
+
+def test_nearby_radius_matches_route_radius_limits():
+    n=tiny()
+    assert nearby_arrivals(n,n.coords[0],50,'all')['stops']
+    assert nearby_arrivals(n,n.coords[0],2000,'all')['stops']
+    for radius in (49,2001):
+        with pytest.raises(ValueError):
+            nearby_arrivals(n,n.coords[0],radius,'all')
