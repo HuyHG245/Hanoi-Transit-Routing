@@ -37,3 +37,36 @@ def test_api_keeps_verified_place_when_provider_unavailable(monkeypatch):
         assert result['places'][0]['id']=='vju-my-dinh' and result['warning']
         with urlopen(f'http://127.0.0.1:{server.server_port}/map-select.js',timeout=5) as r:assert b'contextmenu' in r.read()
     finally:server.shutdown();server.server_close();thread.join()
+
+
+def test_offline_catalogue_search_is_returned_without_provider(monkeypatch):
+    from src.providers import TomTom
+    from src.place_relevance import catalog_places
+    from app import server as api
+    from test_routing import tiny
+    from http.server import ThreadingHTTPServer
+    from threading import Thread
+    from urllib.parse import urlencode
+    from urllib.request import urlopen
+    import json
+    calls=[]
+    def no_network(*args, **kwargs):
+        calls.append((args, kwargs))
+        raise AssertionError('TomTom must not be called for local search')
+    monkeypatch.setattr(api, 'TomTom', lambda: TomTom('mock', no_network))
+    server=ThreadingHTTPServer(('127.0.0.1',0),api.make_handler(tiny()))
+    thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+    try:
+        url=f'http://127.0.0.1:{server.server_port}/api/search?'+urlencode({'q':'dai hoc viet nhat','source':'local'})
+        with urlopen(url,timeout=5) as response: data=json.load(response)
+        assert data['offline_places'][0]['id']=='vju-my-dinh'
+        assert data['places']==[] and data['stops']==[] and calls==[]
+    finally:
+        server.shutdown();server.server_close();thread.join()
+
+
+def test_offline_catalogue_conservative_typo_match():
+    from src.place_relevance import catalog_places
+    assert catalog_places('dai hoc viet nhat')
+    assert catalog_places('dai hoc viet nhattt')
+    assert not catalog_places('dai hoc viet nhat hoa lac')

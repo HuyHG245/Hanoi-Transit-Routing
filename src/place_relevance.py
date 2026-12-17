@@ -1,6 +1,7 @@
 """Search quality guard and small, source-attributed offline place catalogue."""
 import re
 import unicodedata
+from difflib import SequenceMatcher
 
 
 def tokens(text):
@@ -36,11 +37,16 @@ def relevance(query, row):
     # Address-qualified POI or street address; not a single coincidental word.
     if any(match(name+address) for name in names):
         return 45
+    # Conservative typo fallback for curated offline POIs; avoid short or numeric guesses.
+    if len(' '.join(q)) >= 6 and not any(t.isdigit() for t in q):
+        query_text=' '.join(q)
+        if any(len(' '.join(name)) >= 6 and SequenceMatcher(None,query_text,' '.join(name)).ratio() >= 0.84 for name in names):
+            return 35
     return 0
 
 
 def catalog_places(query):
-    return [{k:v for k,v in row.items() if k!='aliases'} for row in CATALOGUE if relevance(query,row)>=75]
+    return [{k:v for k,v in row.items() if k!='aliases'} for row in CATALOGUE if relevance(query,row)>=35]
 
 
 def provider_query(query):

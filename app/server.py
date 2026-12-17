@@ -7,7 +7,7 @@ from datetime import datetime,timezone,timedelta
 from src.graph import Network
 from src.route import find_route
 from src.location_search import LocationIndex
-from src.place_relevance import provider_query, ranked_places
+from src.place_relevance import provider_query, ranked_places, catalog_places
 from src.tram_dung import DanhMucTram
 from src.providers import TomTom,ProviderError
 from src.traffic_diagnostics import check_provider
@@ -72,12 +72,13 @@ def make_handler(network):
                         lat,lon=float(params['lat'][0]),float(params['lon'][0])
                         if 20.5<=lat<=21.5 and 105<=lon<=106.5:near=(lat,lon)
                     local=index.search(q,near) if source!='places' else []
+                    offline_places=catalog_places(q) if source!='places' else []
                     places=[];warning=None
                     if source!='local' and (not auto or len(q)>=4):
                         try:places=provider.places(provider_query(q).strip(),near,automatic=auto)
                         except (ProviderError,ValueError) as e:warning=str(e)
                         places=ranked_places(q,places)
-                    return self.send_data({'stops':local,'places':places,'warning':warning})
+                    return self.send_data({'stops':local,'places':places,'offline_places':offline_places,'warning':warning})
                 except ValueError as e:return self.send_data({'error':str(e)},400)
             if u.path in ('/api/stops','/api/places'):
                 try:
@@ -132,7 +133,7 @@ def make_handler(network):
                 if self.path=='/api/walking':return self.send_data(provider.walking(req['origin'],req['destination']))
                 if self.path=='/api/nearby':
                     from src.arrival_planning import nearby_arrivals
-                    return self.send_data(nearby_arrivals(network,req['point'],float(req.get('radius',700)),req.get('mode','all')))
+                    return self.send_data(nearby_arrivals(network,req['point'],float(req.get('radius',500)),req.get('mode','all')))
                 if self.path=='/api/reverse':return self.send_data({'address':provider.reverse(float(req['lat']),float(req['lon'])),'source':'TomTom'})
                 if self.path=='/api/journey-refresh':return self.send_data(refresh_journey(network,provider,req))
                 origin=req['origin'];dest=req['destination']
