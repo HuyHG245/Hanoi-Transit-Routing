@@ -6,7 +6,7 @@ from .route import _point
 
 def nearby_arrivals(network, point, radius=700, mode='all', now=None):
     point = _point(point)
-    if not 100 <= radius <= 1500 or mode not in ('all','bus','metro'):
+    if not 50 <= radius <= 2000 or mode not in ('all','bus','metro'):
         raise ValueError('Bán kính hoặc phương tiện không hợp lệ')
     now = (now or datetime.now(VN)).astimezone(VN)
     day, clock = local_clock(now)
