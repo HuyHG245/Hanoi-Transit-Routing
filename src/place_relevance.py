@@ -46,7 +46,7 @@ def relevance(query, row):
 
 
 def catalog_places(query):
-    return [{k:v for k,v in row.items() if k!='aliases'} for row in CATALOGUE if relevance(query,row)>=75]
+    return [{k:v for k,v in row.items() if k!='aliases'} for row in CATALOGUE if relevance(query,row)>=35]
 
 
 def provider_query(query):
