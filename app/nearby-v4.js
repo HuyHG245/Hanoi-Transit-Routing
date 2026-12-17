@@ -1,8 +1,8 @@
 /* Nearby stops: opt-in refresh, never infer user position from an IP. */
 (function(){
- let target=null, revision=0, busy=false, last=0;
+ let target=null, revision=0, busy=false, last=0, requestController=null;
  const status=$('nearbyStatus'), rows=$('nearbyRows');
- function stop(){target=null;revision++;busy=false;status.textContent='Đã dừng cập nhật trạm.'}
+ function stop(){target=null;revision++;requestController?.abort();requestController=null;busy=false;status.textContent='Đã dừng cập nhật trạm.'}
  function render(data){
   rows.replaceChildren();
   for(const r of data.stops){
@@ -18,10 +18,12 @@
  }
  async function refresh(){
   if(!target||busy||document.visibilityState!=='visible'||!navigator.onLine)return;
-  const token=revision;busy=true;last=Date.now();
-  try{const res=await fetch('/api/nearby',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({point:target,radius:700,mode:$('mode').value}),signal:AbortSignal.timeout(12000)});const data=await res.json();if(token!==revision)return;if(!res.ok)throw Error(data.error);render(data)}catch(e){if(token===revision)status.textContent='Không cập nhật được; dữ liệu bên dưới là lần trước. '+e.message}finally{if(token===revision)busy=false}
+  const token=revision;busy=true;last=Date.now();requestController=new AbortController();
+  try{const radius=Math.max(50,Math.min(2000,Number($('radius').value)||500));const res=await fetch('/api/nearby',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({point:target,radius,mode:$('mode').value}),signal:requestController.signal});const data=await res.json();if(token!==revision)return;if(!res.ok)throw Error(data.error);render(data)}catch(e){if(token===revision&&e.name!=='AbortError')status.textContent='Không cập nhật được; dữ liệu bên dưới là lần trước. '+e.message}finally{if(token===revision){busy=false;requestController=null}}
  }
- $('nearbyLoad').onclick=()=>{try{const p=point('origin');revision++;busy=false;target=p;status.textContent='Đang tìm trạm…';refresh()}catch(e){status.textContent=e.message}};
+ function loadForPoint(p){if(!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)){status.textContent='Tọa độ điểm đi không hợp lệ.';return}requestController?.abort();revision++;busy=false;target=p; if(!$('nearbyPanel').open)$('nearbyPanel').open=true;status.textContent='Đang tìm các bến gần vị trí…';refresh()}
+ window.HtrNearbyRefresh=loadForPoint;
+ $('nearbyLoad').onclick=()=>{try{loadForPoint(point('origin'))}catch(e){status.textContent=e.message}};
  $('nearbyStop').onclick=stop;
  $('origin').addEventListener('input',stop);$('pickO').addEventListener('click',stop);$('locate').addEventListener('click',stop);
  $('nearbyPanel').addEventListener('toggle',()=>{if(!$('nearbyPanel').open&&target)stop()});
